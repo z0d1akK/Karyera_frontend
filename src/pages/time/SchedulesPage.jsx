@@ -91,6 +91,7 @@ export function SchedulesPage() {
                 ) : null}
             />
             <TimeNav />
+            {canManage ? null : <p className={page.meta}>{t('time.schedulesReadOnly')}</p>}
             <Card>
                 <DataTable
                     columns={[

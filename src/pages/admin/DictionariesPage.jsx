@@ -20,6 +20,7 @@ import { DataTable, Pagination } from '../../shared/ui/DataTable/DataTable.jsx';
 import { StatRow, StatTile } from '../../shared/ui/StatTile/StatTile.jsx';
 import { ListFilters, PageSizeField, SortField } from '../../shared/ui/ListFilters/ListFilters.jsx';
 import { Modal } from '../../shared/ui/Modal/Modal.jsx';
+import { Skeleton } from '../../shared/ui/PageState/PageState.jsx';
 import page from '../../shared/styles/page.module.css';
 
 const catalogs = {
@@ -278,7 +279,8 @@ export function DictionariesPage() {
                 ) : null}
             </Modal>
             <Card>
-                <DataTable
+                {query.isPending ? <Skeleton rows={6} /> : null}
+                {!query.isPending ? <DataTable
                     rows={rows}
                     columns={[
                         { key: 'name', sortKey: 'name', header: t('dictionaries.name') },
@@ -307,7 +309,7 @@ export function DictionariesPage() {
                             ) : null,
                         },
                     ]}
-                />
+                /> : null}
                 <Pagination
                     page={query.data?.number || 0}
                     totalPages={query.data?.totalPages || 0}

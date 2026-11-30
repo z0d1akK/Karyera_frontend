@@ -12,7 +12,7 @@ import { formatDate, formatDateTime } from '../../shared/lib/format.js';
 import { enumLabel } from '../../shared/lib/enums.js';
 import { useEmployeeNames } from '../../shared/lib/displayNames.js';
 import { getApiError } from '../../shared/api/errors.js';
-import { isAssignedToProject, isProjectEditor } from '../../shared/lib/roles.js';
+import { canEditProjectTask } from '../../shared/lib/roles.js';
 import { useAuthStore } from '../../store/authStore.js';
 import { useToastStore } from '../../store/toastStore.js';
 import { PageHeader } from '../../shared/ui/PageHeader/PageHeader.jsx';
@@ -201,11 +201,7 @@ export function TaskDetailsPage() {
     const siblingTasks = siblings.data?.content || [];
     const timeRows = taskTime.data?.content || [];
     const loggedMinutes = timeRows.reduce((sum, row) => sum + (Number(row.durationMinutes) || 0), 0);
-    const myAssignment = assignmentList.find((item) => item.employeeId === employee?.id);
-    const canEdit = isProjectEditor(role, project.data, employee?.id, {
-        assigned: isAssignedToProject(assignmentList, employee?.id),
-    })
-        || assigneeList.some((item) => item.assignmentId === myAssignment?.id);
+    const canEdit = canEditProjectTask(role, project.data, employee?.id, assignmentList, assigneeList);
 
     const taskName = (taskId) => {
         if (!taskId) {
@@ -232,6 +228,7 @@ export function TaskDetailsPage() {
         taskTypeId: data.taskTypeId,
         columnId: data.columnId,
         parentTaskId: data.parentTaskId || '',
+        expectedVersion: data.version,
     });
 
     const tabActions = () => {

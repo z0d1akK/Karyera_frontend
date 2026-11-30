@@ -3,25 +3,6 @@ import { timezoneOffsetMinutes } from '../../../shared/lib/format.js';
 
 const get = (path, config) => axiosClient.get(path, config).then((response) => response.data);
 
-async function waitForJob(jobId, { requireResult = true } = {}) {
-    for (let attempt = 0; attempt < 80; attempt += 1) {
-        const job = await get(`/v1/analytics/jobs/${jobId}`);
-        if (job.status === 'COMPLETED' && (!requireResult || job.resultId)) {
-            return job;
-        }
-        if (job.status === 'FAILED') {
-            const error = new Error(job.errorMessage || job.errorCode || 'FAILED');
-            error.code = job.errorCode;
-            error.job = job;
-            throw error;
-        }
-        await new Promise((resolve) => setTimeout(resolve, 1500));
-    }
-    const error = new Error('TIMEOUT');
-    error.code = 'TIMEOUT';
-    throw error;
-}
-
 export const analyticsApi = {
     overview() {
         return get('/v1/analytics/dashboard/overview');
@@ -59,12 +40,11 @@ export const analyticsApi = {
     recommendations(id) {
         return get(`/v1/analytics/assessments/${id}/recommendations`);
     },
-    async regenerateRecommendations(id) {
-        const job = await axiosClient.post(`/v1/analytics/assessments/${id}/recommendations`).then((response) => response.data);
-        if (job?.jobId) {
-            await waitForJob(job.jobId, { requireResult: false });
-        }
-        return job;
+    regenerateRecommendations(id) {
+        return axiosClient.post(`/v1/analytics/assessments/${id}/recommendations`).then((response) => response.data);
+    },
+    startEmployeeRecommendations(employeeId, payload) {
+        return axiosClient.post(`/v1/analytics/employees/${employeeId}/recommendations`, payload).then((response) => response.data);
     },
     updateRecommendation(assessmentId, recommendationId, content) {
         return axiosClient.patch(
@@ -98,10 +78,8 @@ export const analyticsApi = {
         link.click();
         window.URL.revokeObjectURL(url);
     },
-    async startAssessment(payload) {
-        const job = await axiosClient.post('/v1/analytics/assessments', payload).then((response) => response.data);
-        const done = await waitForJob(job.jobId);
-        return done.resultId;
+    startAssessment(payload) {
+        return axiosClient.post('/v1/analytics/assessments', payload).then((response) => response.data);
     },
     listScreenings(params) {
         return get('/v1/analytics/talent-screenings', { params });
@@ -115,11 +93,9 @@ export const analyticsApi = {
     screeningResult(id, employeeId) {
         return get(`/v1/analytics/talent-screenings/${id}/results/${employeeId}`);
     },
-    async startCareerOptions(employeeId, payload) {
-        const job = await axiosClient.post(`/v1/analytics/employees/${employeeId}/career-options`, payload)
+    startCareerOptions(employeeId, payload) {
+        return axiosClient.post(`/v1/analytics/employees/${employeeId}/career-options`, payload)
             .then((response) => response.data);
-        await waitForJob(job.jobId, { requireResult: false });
-        return analyticsApi.careerOptions(job.jobId);
     },
 };
 

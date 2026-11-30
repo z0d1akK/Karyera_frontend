@@ -23,7 +23,7 @@ import { Badge } from '../../shared/ui/Badge/Badge.jsx';
 import { NamedLink } from '../../shared/ui/NamedLink/NamedLink.jsx';
 import { BackLink } from '../../shared/ui/BackLink/BackLink.jsx';
 import { PageState, Skeleton } from '../../shared/ui/PageState/PageState.jsx';
-import { canManageProjectMembers, isAssignedToProject, isProjectEditor } from '../../shared/lib/roles.js';
+import { canManageProjectMembers, isProjectEditor } from '../../shared/lib/roles.js';
 import { useAuthStore } from '../../store/authStore.js';
 import styles from '../../shared/styles/catalog.module.css';
 
@@ -132,6 +132,7 @@ export function ProjectDetailsPage() {
             startDate: editingAssignment.startDate,
             endDate: editingAssignment.endDate || null,
             allocationPercent: editingAssignment.allocationPercent === '' ? null : Number(editingAssignment.allocationPercent),
+            expectedVersion: editingAssignment.expectedVersion,
         }),
         onSuccess: () => {
             setEditingAssignment(null);
@@ -197,9 +198,8 @@ export function ProjectDetailsPage() {
     const today = localTodayIso();
     const membershipOpen = (row) => !row.endDate || String(row.endDate) >= today;
     const taskList = tasks.data?.content || [];
-    const assigned = isAssignedToProject(team, employeeId);
-    const canEdit = isProjectEditor(role, data, employeeId, { assigned });
-    const canMembers = canManageProjectMembers(role, data, employeeId, { assigned });
+    const canEdit = isProjectEditor(role, data, employeeId);
+    const canMembers = canManageProjectMembers(role, data, employeeId);
     const milestoneList = Array.isArray(milestones.data) ? milestones.data : milestones.data?.content || [];
     const linkList = Array.isArray(links.data) ? links.data : links.data?.content || [];
 
@@ -267,8 +267,8 @@ export function ProjectDetailsPage() {
                         <h2>{t('projects.description')}</h2>
                         <p className={styles.description}>{data.description || t('projects.noDescription')}</p>
                         {canEdit ? (
-                            <div className={styles.actions}>
-                                <Button onClick={() => setEdit({ name: data.name, description: data.description || '', code: data.code, startDate: data.startDate, endDate: data.endDate || '', projectManagerId: data.projectManagerId, deliveryManagerId: data.deliveryManagerId })}>{t('common.edit')}</Button>
+                            <div className={styles.statusBar}>
+                                <Button onClick={() => setEdit({ name: data.name, description: data.description || '', code: data.code, startDate: data.startDate, endDate: data.endDate || '', projectManagerId: data.projectManagerId, deliveryManagerId: data.deliveryManagerId, expectedVersion: data.version })}>{t('common.edit')}</Button>
                                 <Select value={nextStatus || data.status} onChange={(e) => setNextStatus(e.target.value)}>
                                     {['PLANNED', 'ACTIVE', 'ON_HOLD', 'COMPLETED', 'CANCELLED'].map((item) => (
                                         <option key={item} value={item}>{enumLabel(t, 'projectStatus', item)}</option>
@@ -304,6 +304,7 @@ export function ProjectDetailsPage() {
                                             startDate: row.startDate || '',
                                             endDate: row.endDate || '',
                                             allocationPercent: row.allocationPercent ?? '',
+                                            expectedVersion: row.version,
                                         })}>{t('common.edit')}</Button>
                                         <Button variant="danger" onClick={() => endAssignment.mutate(row)}>{t('projects.endAssignment')}</Button>
                                     </div>

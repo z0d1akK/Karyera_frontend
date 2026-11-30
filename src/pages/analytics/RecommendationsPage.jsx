@@ -4,13 +4,16 @@ import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { analyticsApi, readRecommendation, recommendationView } from '../../features/analytics/api/analyticsApi.js';
-import { RecommendationText, recommendationList } from '../../features/analytics/RecommendationText.jsx';
+import { useAnalyticsJob } from '../../features/analytics/useAnalyticsJob.js';
+import { RecommendationText, recommendationList, selectCurrentRecommendation } from '../../features/analytics/RecommendationText.jsx';
 import { StartAssessment } from '../../features/analytics/StartAssessment.jsx';
 import { enumLabel, statusTone } from '../../shared/lib/enums.js';
+import { fullName } from '../../shared/lib/format.js';
 import { getApiError } from '../../shared/api/errors.js';
 import { canManageDevelopmentPlans } from '../../shared/lib/roles.js';
 import { useAuthStore } from '../../store/authStore.js';
 import { useToastStore } from '../../store/toastStore.js';
+import { EmployeePicker } from '../../features/employees/components/EmployeePicker.jsx';
 import { Badge } from '../../shared/ui/Badge/Badge.jsx';
 import { Button } from '../../shared/ui/Button/Button.jsx';
 import { Card } from '../../shared/ui/Card/Card.jsx';
@@ -29,11 +32,14 @@ export function RecommendationsPage() {
     const role = useAuthStore((state) => state.session?.role);
     const fromNav = !id;
     const canEdit = canManageDevelopmentPlans(role);
+    const [pickedEmployeeId, setPickedEmployeeId] = useState('');
+    const subjectId = fromNav && canEdit ? (pickedEmployeeId || employee?.id) : employee?.id;
+    const selfOption = employee?.id ? [{ id: employee.id, label: fullName(employee) }] : [];
 
     const assessments = useQuery({
-        queryKey: ['analytics', 'assessments', employee?.id],
-        enabled: fromNav && Boolean(employee?.id),
-        queryFn: () => analyticsApi.assessments(employee.id),
+        queryKey: ['analytics', 'assessments', subjectId],
+        enabled: fromNav && Boolean(subjectId),
+        queryFn: () => analyticsApi.assessments(subjectId),
     });
 
     const assessmentId = id || latestAssessment(assessments.data)?.id;
@@ -42,13 +48,25 @@ export function RecommendationsPage() {
         enabled: Boolean(assessmentId),
         queryFn: () => analyticsApi.recommendations(assessmentId),
     });
+    const [jobId, setJobId] = useState(null);
     const generate = useMutation({
         mutationFn: () => analyticsApi.regenerateRecommendations(assessmentId),
-        onSuccess: () => {
+        onSuccess: (job) => setJobId(job?.jobId || null),
+    });
+    const job = useAnalyticsJob(jobId);
+    useEffect(() => {
+        setJobId(null);
+    }, [subjectId]);
+    useEffect(() => {
+        if (job.data?.status === 'COMPLETED') {
             queryClient.invalidateQueries({ queryKey: ['analytics', 'recommendations', assessmentId] });
             queryClient.invalidateQueries({ queryKey: ['analytics', 'assessment', assessmentId] });
-        },
-    });
+            setJobId(null);
+        }
+        if (job.data?.status === 'FAILED') {
+            setJobId(null);
+        }
+    }, [assessmentId, job.data, queryClient]);
     if ((fromNav && assessments.isLoading) || (assessmentId && query.isLoading)) {
         return fromNav ? (
             <AnalyticsPage title={t('analyticsUi.recommendations')} description={t('analyticsUi.recommendationsHint')}>
@@ -68,23 +86,35 @@ export function RecommendationsPage() {
     }
 
     const items = uniqueRecommendations(recommendationList(query.data));
-    const generateError = generate.isError ? getApiError(generate.error).message : '';
+    const waiting = Boolean(jobId) && job.data?.status !== 'COMPLETED' && job.data?.status !== 'FAILED';
+    const generateError = generate.isError
+        ? getApiError(generate.error).message
+        : (job.data?.status === 'FAILED' ? (job.data.errorMessage || job.data.errorCode) : '');
     const actions = assessmentId ? (
-        <Button onClick={() => generate.mutate()} disabled={generate.isPending}>
-            {generate.isPending ? t('analyticsUi.waiting') : t('analyticsUi.generateRecommendations')}
+        <Button onClick={() => generate.mutate()} disabled={generate.isPending || waiting}>
+            {generate.isPending || waiting ? t('analyticsUi.waiting') : t('analyticsUi.generateRecommendations')}
         </Button>
     ) : null;
     const body = (
         <>
             {generateError ? <PageState title={t('analyticsUi.generationFailed')} description={generateError} /> : null}
+            {fromNav && canEdit ? (
+                <EmployeePicker
+                    searchable
+                    label={t('employees.fullName')}
+                    value={subjectId || ''}
+                    extraOptions={selfOption}
+                    onChange={(event) => setPickedEmployeeId(event.target.value)}
+                />
+            ) : null}
             {!assessmentId ? (
                 <>
                     <PageState title={t('analyticsUi.emptyRecommendation')} description={t('analyticsUi.needAssessment')} />
-                    {employee?.id ? (
+                    {subjectId ? (
                         <StartAssessment
-                            employeeId={employee.id}
-                            positionId={employee.position?.id || employee.positionId || ''}
-                            gradeId={employee.grade?.id || employee.gradeId || ''}
+                            employeeId={subjectId}
+                            positionId={subjectId === employee?.id ? (employee.position?.id || employee.positionId || '') : ''}
+                            gradeId={subjectId === employee?.id ? (employee.grade?.id || employee.gradeId || '') : ''}
                         />
                     ) : null}
                 </>
@@ -200,8 +230,7 @@ function withUpdatedSummary(content, summary) {
 }
 
 function uniqueRecommendations(items) {
-    const latest = (items || []).find((item) => item.status === 'COMPLETED' || item.status === 'FALLBACK')
-        || (items || [])[0];
+    const latest = selectCurrentRecommendation(items);
     return latest ? [latest] : [];
 }
 

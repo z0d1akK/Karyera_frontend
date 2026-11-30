@@ -113,6 +113,7 @@ export function PositionRequirementsPage() {
         description: draft.description,
         minExperienceMonths: Number(draft.minExperienceMonths),
         skills: skillRows,
+        expectedVersion: selected?.version,
     });
 
     const create = useMutation({
@@ -129,7 +130,7 @@ export function PositionRequirementsPage() {
         onError,
     });
     const publish = useMutation({
-        mutationFn: () => careerApi.publishRequirement(selected.id),
+        mutationFn: () => careerApi.publishRequirement(selected.id, selected?.version),
         onSuccess: () => {
             invalidate();
             queryClient.invalidateQueries({ queryKey: ['career', 'requirement-current', id, gradeId] });

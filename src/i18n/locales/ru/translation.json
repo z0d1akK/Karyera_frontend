@@ -52,7 +52,6 @@
     "myStats": "Моя статистика",
     "reports": "Отчёты",
     "admin": "Администрирование",
-    "settings": "Настройки",
     "collapse": "Свернуть",
     "account": "Аккаунт"
   },
@@ -91,8 +90,7 @@
     "time": "Учёт рабочего времени появится после подключения Time Tracking Service.",
     "analytics": "Аналитические дашборды и Skill Gap появятся после подключения Analytics Service.",
     "assessmentTitle": "Оценка соответствия",
-    "assessment": "Числовые оценки формирует Analytics Service. Этот экран пока недоступен.",
-    "settings": "Серверные настройки приложения отсутствуют. Фиктивные переключатели не добавляются."
+    "assessment": "Числовые оценки формирует Analytics Service. Этот экран пока недоступен."
   },
   "time": {
     "journal": "Журнал",
@@ -144,6 +142,7 @@
     "hoursValue": "{{value}} ч",
     "schedules": "Графики",
     "schedulesHint": "Шаблоны рабочего времени и назначение сотруднику.",
+    "schedulesReadOnly": "Для руководителя этот экран только для чтения. Назначает график HR или администратор.",
     "timezone": "Часовой пояс",
     "assignSchedule": "Назначить график",
     "validFrom": "Действует с",
@@ -185,7 +184,7 @@
     "commentRequired": "Укажите комментарий — без него непонятно, что исправить.",
     "warningsTitle": "Предупреждения при отправке",
     "projectMissing": "Проект не указан",
-    "projectUnknown": "Название проекта недоступно",
+    "projectUnknown": "Проект недоступен",
     "taskMissing": "Задача не указана",
     "taskUnknown": "Название задачи недоступно",
     "employeeUnknown": "ФИО сотрудника недоступно",
@@ -259,7 +258,6 @@
     "bestScore": "Лучшая оценка",
     "optionRank": "Вариант {{rank}}",
     "optionUnranked": "Вне рейтинга",
-    "editRecommendation": "Итоговый текст",
     "saveRecommendation": "Сохранить формулировку",
     "missingSkillsCount": "Недостающих навыков",
     "mandatoryMet": "Обязательные требования выполнены",
@@ -273,6 +271,7 @@
     "draftIdp": "Черновик ИПР",
     "reports": "Аналитические отчёты",
     "reportsHint": "Соберите отчёт по сотруднику, оценке или резерву и скачайте PDF.",
+    "assessmentRequired": "Выберите оценку для этого отчёта.",
     "reportType": "Тип отчёта",
     "preview": "Просмотр",
     "assessment": "Оценка",
@@ -645,7 +644,6 @@
     "description": "Описание",
     "joinedAt": "Дата вступления",
     "leftAt": "Дата выхода",
-    "endDate": "Дата окончания",
     "owner": "Ответственный",
     "deliveryManager": "Delivery Manager (DM)",
     "projectManager": "Project Manager",
@@ -906,9 +904,6 @@
     "count": "Количество",
     "effectiveTo": "Действует до",
     "approved": "Утверждены",
-    "byStatus": "По статусам",
-    "byPosition": "По должностям",
-    "byGrade": "По грейдам",
     "previewCount": "Предварительно попадёт в отбор: {{count}}",
     "emptyPreview": "По выбранным фильтрам сотрудники не найдены.",
     "confirmScreening": "Запустить отбор"

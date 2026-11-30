@@ -400,6 +400,26 @@
     align-items: center;
 }
 
+.statusBar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+    padding-top: 4px;
+    align-items: center;
+}
+
+.statusBar label {
+    width: auto;
+    flex: 0 0 220px;
+    min-width: 180px;
+    max-width: 240px;
+}
+
+.statusBar label select {
+    width: 100%;
+}
+
 @media (max-width: 1100px) {
     .toolbar {
         flex-wrap: wrap;

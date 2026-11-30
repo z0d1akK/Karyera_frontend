@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 
 import { analyticsApi } from '../../features/analytics/api/analyticsApi.js';
 import { ChartCard } from '../../features/analytics/charts/ChartCard.jsx';
@@ -9,9 +9,14 @@ import { ChartToolbar } from '../../features/analytics/charts/ChartToolbar.jsx';
 import { ScoreLineChart } from '../../features/analytics/charts/ScoreLineChart.jsx';
 import { SCORE_GRAINS, mapScorePoints, takeLast } from '../../features/analytics/charts/chartMappers.js';
 import { StartAssessment } from '../../features/analytics/StartAssessment.jsx';
+import { useAnalyticsJob } from '../../features/analytics/useAnalyticsJob.js';
 import { employeeApi } from '../../features/employees/api/employeeApi.js';
 import { formatDate, formatScorePercent, fullName } from '../../shared/lib/format.js';
+import { getApiError } from '../../shared/api/errors.js';
+import { useToastStore } from '../../store/toastStore.js';
+import { useCatalogs } from '../../features/employees/hooks/useCatalogs.js';
 import { Button } from '../../shared/ui/Button/Button.jsx';
+import { Select } from '../../shared/ui/Input/Input.jsx';
 import { Card } from '../../shared/ui/Card/Card.jsx';
 import { DataTable } from '../../shared/ui/DataTable/DataTable.jsx';
 import { PageHeader } from '../../shared/ui/PageHeader/PageHeader.jsx';
@@ -56,6 +61,12 @@ export function EmployeeAnalyticsPage() {
             />
             <AnalyticsNav />
             <StartAssessment employeeId={id} positionId={employee.data.position?.id || ''} gradeId={employee.data.grade?.id || ''} />
+            <EmployeeRecommendations
+                employeeId={id}
+                positionId={employee.data.position?.id || ''}
+                gradeId={employee.data.grade?.id || ''}
+                assessments={assessments.data || []}
+            />
             <Card>
             <h2 className={page.sectionTitle}>{t('analyticsUi.score')}</h2>
             <DataTable
@@ -77,5 +88,74 @@ export function EmployeeAnalyticsPage() {
                 <ScoreLineChart data={points} />
             </ChartCard>
         </section>
+    );
+}
+
+function EmployeeRecommendations({ employeeId, positionId, gradeId, assessments }) {
+    const { t } = useTranslation();
+    const navigate = useNavigate();
+    const catalogs = useCatalogs();
+    const push = useToastStore((state) => state.push);
+    const [form, setForm] = useState({
+        targetPositionId: positionId,
+        targetGradeId: gradeId,
+        assessmentId: '',
+    });
+    const [jobId, setJobId] = useState(null);
+    const start = useMutation({
+        mutationFn: () => analyticsApi.startEmployeeRecommendations(employeeId, {
+            targetPositionId: form.targetPositionId,
+            targetGradeId: form.targetGradeId,
+            assessmentId: form.assessmentId || null,
+        }),
+        onSuccess: (job) => setJobId(job.jobId),
+        onError: (error) => push({ type: 'error', message: getApiError(error).message }),
+    });
+    const job = useAnalyticsJob(jobId);
+    useEffect(() => {
+        if (job.data?.status === 'COMPLETED') {
+            const assessmentTarget = job.data.type === 'CAREER_ASSESSMENT'
+                ? job.data.resultId
+                : (form.assessmentId || null);
+            if (assessmentTarget) {
+                navigate(`/app/career/assessments/${assessmentTarget}`);
+            } else {
+                push({ type: 'success', message: t('analyticsUi.generateRecommendations') });
+                setJobId(null);
+            }
+        }
+        if (job.data?.status === 'FAILED') {
+            push({ type: 'error', message: job.data.errorMessage || job.data.errorCode || t('analyticsUi.generationFailed') });
+            setJobId(null);
+        }
+    }, [job.data, navigate, push, t]);
+    const waiting = Boolean(jobId) && job.data?.status !== 'COMPLETED' && job.data?.status !== 'FAILED';
+
+    return (
+        <Card>
+            <h2 className={page.sectionTitle}>{t('analyticsUi.recommendations')}</h2>
+            <div className={page.grid}>
+                <Select label={t('employees.position')} value={form.targetPositionId} onChange={(event) => setForm({ ...form, targetPositionId: event.target.value })}>
+                    <option value="">{t('common.select')}</option>
+                    {(catalogs.positions || []).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                </Select>
+                <Select label={t('employees.grade')} value={form.targetGradeId} onChange={(event) => setForm({ ...form, targetGradeId: event.target.value })}>
+                    <option value="">{t('common.select')}</option>
+                    {(catalogs.grades || []).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                </Select>
+                <Select label={t('analyticsUi.assessment')} value={form.assessmentId} onChange={(event) => setForm({ ...form, assessmentId: event.target.value })}>
+                    <option value="">{t('analyticsUi.generateRecommendations')}</option>
+                    {assessments.map((item) => (
+                        <option key={item.id} value={item.id}>{formatDate(item.calculatedAt)} — {formatScorePercent(item.totalScore)}</option>
+                    ))}
+                </Select>
+            </div>
+            <Button
+                disabled={!form.targetPositionId || !form.targetGradeId || start.isPending || waiting}
+                onClick={() => start.mutate()}
+            >
+                {start.isPending || waiting ? t('analyticsUi.waiting') : t('analyticsUi.generateRecommendations')}
+            </Button>
+        </Card>
     );
 }

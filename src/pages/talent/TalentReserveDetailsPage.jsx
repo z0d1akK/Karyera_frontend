@@ -172,7 +172,10 @@ export function TalentReserveDetailsPage() {
         onError: (error) => push({ type: 'error', message: getApiError(error).message }),
     });
     const save = useMutation({
-        mutationFn: () => careerApi.updateReserve(id, Object.fromEntries(Object.entries(edit).filter(([, value]) => value !== ''))),
+        mutationFn: () => careerApi.updateReserve(id, {
+            ...Object.fromEntries(Object.entries(edit).filter(([, value]) => value !== '')),
+            expectedVersion: reserve.data?.version,
+        }),
         onSuccess: (data) => {
             setEdit(null);
             invalidateReserve(data);

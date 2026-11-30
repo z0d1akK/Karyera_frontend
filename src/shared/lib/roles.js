@@ -109,3 +109,16 @@ export function isProjectEditor(role, project, employeeId) {
 export function canManageProjectMembers(role, project, employeeId) {
     return isProjectEditor(role, project, employeeId);
 }
+
+export function canEditProjectTask(role, project, employeeId, assignmentList, assigneeList) {
+    if (role === ROLES.ADMIN) {
+        return true;
+    }
+    if (isProjectEditor(role, project, employeeId) && role !== ROLES.HR) {
+        return true;
+    }
+    const today = new Date().toISOString().slice(0, 10);
+    const myAssignment = (assignmentList || []).find((item) => sameEmployee(item.employeeId, employeeId)
+        && (!item.endDate || String(item.endDate) >= today));
+    return Boolean(myAssignment && (assigneeList || []).some((item) => item.assignmentId === myAssignment.id));
+}

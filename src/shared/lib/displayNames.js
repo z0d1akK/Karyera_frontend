@@ -55,7 +55,17 @@ export function useWorkLabels(rows) {
     const extraProjects = useQueries({
         queries: missingProjects.map((id) => ({
             queryKey: ['projects', id],
-            queryFn: () => projectApi.getById(id),
+            queryFn: async () => {
+                try {
+                    return await projectApi.getById(id);
+                } catch (error) {
+                    const status = error?.response?.status;
+                    if (status === 403 || status === 404) {
+                        return { id, name: null };
+                    }
+                    throw error;
+                }
+            },
             staleTime: 60_000,
             retry: false,
         })),
@@ -70,7 +80,18 @@ export function useWorkLabels(rows) {
     const taskQueries = useQueries({
         queries: projectIds.map((projectId) => ({
             queryKey: ['projects', projectId, 'task-labels'],
-            queryFn: async () => unwrapPage(await projectApi.listTasks(projectId, { page: 0, size: 100, sortBy: 'taskNumber' })).content || [],
+            queryFn: async () => {
+                try {
+                    return unwrapPage(await projectApi.listTasks(projectId, { page: 0, size: 100, sortBy: 'taskNumber' })).content || [];
+                } catch (error) {
+                    const status = error?.response?.status;
+                    if (status === 403 || status === 404) {
+                        return [];
+                    }
+                    throw error;
+                }
+            },
+            retry: false,
         })),
     });
     const tasks = taskQueries.flatMap((query) => query.data || []);

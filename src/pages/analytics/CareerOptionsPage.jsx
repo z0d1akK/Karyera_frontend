@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery } from '@tanstack/react-query';
 
 import { analyticsApi } from '../../features/analytics/api/analyticsApi.js';
+import { useAnalyticsJob } from '../../features/analytics/useAnalyticsJob.js';
 import { careerApi } from '../../features/career/api/careerApi.js';
 import { useCatalogs } from '../../features/employees/hooks/useCatalogs.js';
 import { unwrapPage } from '../../shared/lib/queryParams.js';
-import { catalogName, formatScorePercent, scoreToPercent } from '../../shared/lib/format.js';
+import { catalogName, scoreToPercent } from '../../shared/lib/format.js';
 import { enumLabel } from '../../shared/lib/enums.js';
 import { getApiError } from '../../shared/api/errors.js';
 import { useAuthStore } from '../../store/authStore.js';
@@ -28,6 +29,7 @@ import styles from './CareerOptionsPage.module.css';
 export function CareerOptionsPage() {
     const { id: routeId } = useParams();
     const location = useLocation();
+    const [searchParams, setSearchParams] = useSearchParams();
     const { t } = useTranslation();
     const self = useAuthStore((state) => state.employee);
     const catalogs = useCatalogs();
@@ -39,9 +41,21 @@ export function CareerOptionsPage() {
         queryKey: ['career', 'tracks', 'options'],
         queryFn: async () => unwrapPage(await careerApi.listTracks({ page: 0, size: 50, sortBy: 'name', sortDirection: 'ASC' })),
     });
+    const jobId = searchParams.get('jobId');
     const start = useMutation({
         mutationFn: () => analyticsApi.startCareerOptions(employeeId, { trackId, maxOptions: 5 }),
+        onSuccess: (job) => {
+            const next = new URLSearchParams(searchParams);
+            next.set('jobId', job.jobId);
+            setSearchParams(next, { replace: true });
+        },
         onError: (error) => push({ type: 'error', message: getApiError(error).message }),
+    });
+    const job = useAnalyticsJob(jobId);
+    const result = useQuery({
+        queryKey: ['analytics', 'career-options', jobId],
+        enabled: Boolean(jobId) && job.data?.status === 'COMPLETED',
+        queryFn: () => analyticsApi.careerOptions(jobId),
     });
 
     useEffect(() => {
@@ -51,7 +65,7 @@ export function CareerOptionsPage() {
         }
     }, [trackId, tracks.data]);
 
-    const options = start.data?.options || [];
+    const options = result.data?.options || [];
     const selectedTrack = (tracks.data?.content || []).find((item) => String(item.id) === String(trackId));
     const positionName = (row) => (
         row.targetPositionName
@@ -64,7 +78,12 @@ export function CareerOptionsPage() {
         || catalogName((catalogs.grades || []).find((item) => String(item.id) === String(row.targetGradeId)))
         || t('analyticsUi.noGradeName')
     );
-    const errorText = start.isError ? getApiError(start.error).message : '';
+    const waiting = Boolean(jobId) && job.data?.status !== 'COMPLETED' && job.data?.status !== 'FAILED';
+    const errorText = start.isError
+        ? getApiError(start.error).message
+        : (job.data?.status === 'FAILED'
+            ? (job.data.errorMessage || job.data.errorCode)
+            : (result.isError ? getApiError(result.error).message : ''));
     const from = typeof location.state?.from === 'string' ? location.state.from : null;
     const backTo = from || (isSelf ? '/app/career' : `/app/analytics/employees/${employeeId}`);
     const renderOption = (row, index, ready) => {
@@ -129,8 +148,8 @@ export function CareerOptionsPage() {
                             ))}
                         </Select>
                     </div>
-                    <Button disabled={!employeeId || !trackId || start.isPending} onClick={() => start.mutate()}>
-                        {start.isPending ? t('analyticsUi.waiting') : t('analyticsUi.startOptions')}
+                    <Button disabled={!employeeId || !trackId || start.isPending || waiting} onClick={() => start.mutate()}>
+                        {start.isPending || waiting ? t('analyticsUi.waiting') : t('analyticsUi.startOptions')}
                     </Button>
                 </div>
                 {selectedTrack ? (
@@ -145,15 +164,15 @@ export function CareerOptionsPage() {
                     </p>
                 ) : null}
             </Card>
-            {start.isError ? <PageState title={t('errors.loadFailed')} description={errorText} /> : null}
-            {start.isPending ? <Skeleton rows={5} /> : null}
-            {!start.isPending && !start.isError && !start.data ? (
+            {start.isError || result.isError || job.data?.status === 'FAILED' ? <PageState title={t('errors.loadFailed')} description={errorText} /> : null}
+            {waiting || result.isFetching ? <Skeleton rows={5} /> : null}
+            {!start.isPending && !waiting && !result.isFetching && !start.isError && !result.isError && job.data?.status !== 'FAILED' && !result.data ? (
                 <PageState
                     title={tracks.data?.content?.length ? t('analyticsUi.optionsEmpty') : t('analyticsUi.optionsEmptyTracks')}
                     description={t('analyticsUi.careerOptionsHint')}
                 />
             ) : null}
-            {start.data ? (
+            {result.data ? (
                 <>
                     <StatRow columns={3}>
                         <StatTile label={t('analyticsUi.compared')} value={options.length} />
@@ -164,10 +183,10 @@ export function CareerOptionsPage() {
                             tone="accent"
                         />
                     </StatRow>
-                    {start.data.interpretationSummary ? (
+                    {result.data.interpretationSummary ? (
                         <Card>
                             <h2 className={page.sectionTitle}>{t('analyticsUi.interpretation')}</h2>
-                            <p className={styles.trackMeta}>{start.data.interpretationSummary}</p>
+                            <p className={styles.trackMeta}>{result.data.interpretationSummary}</p>
                         </Card>
                     ) : null}
                     {options.length ? (

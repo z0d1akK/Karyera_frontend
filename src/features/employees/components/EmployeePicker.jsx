@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 
@@ -25,6 +25,7 @@ export function EmployeePicker({
     const [open, setOpen] = useState(false);
     const [pickedLabel, setPickedLabel] = useState('');
     const rootRef = useRef(null);
+    const listId = useId();
     const excluded = new Set(excludeIds.filter(Boolean));
 
     const query = useQuery({
@@ -125,6 +126,9 @@ export function EmployeePicker({
             {label ? <span className={inputStyles.label}>{label}</span> : null}
             <input
                 className={inputStyles.input}
+                role="combobox"
+                aria-expanded={open}
+                aria-controls={listId}
                 value={open ? lastName : selectedLabel}
                 placeholder={searchLabel || t('common.search')}
                 onFocus={() => {
@@ -138,11 +142,12 @@ export function EmployeePicker({
                 }}
             />
             {open ? (
-                <div className={styles.menu} role="listbox">
+                <div id={listId} className={styles.menu} role="listbox">
                     {extraMatches.map((item) => (
                         <button
                             key={item.id}
                             type="button"
+                            role="option"
                             className={`${styles.option} ${String(item.id) === String(value) ? styles.active : ''}`}
                             onMouseDown={(event) => event.preventDefault()}
                             onClick={() => pick(item.id, item.label)}
@@ -154,6 +159,7 @@ export function EmployeePicker({
                         <button
                             key={item.id}
                             type="button"
+                            role="option"
                             className={`${styles.option} ${String(item.id) === String(value) ? styles.active : ''}`}
                             onMouseDown={(event) => event.preventDefault()}
                             onClick={() => pick(item.id, fullName(item))}

@@ -26,9 +26,9 @@ export const employeeApi = {
         return axiosClient.put(`/v1/employees/${id}`, payload).then((response) => response.data);
     },
 
-    changeStatus(id, status) {
+    changeStatus(id, status, expectedVersion) {
         return axiosClient
-            .patch(`/v1/employees/${id}/status`, null, { params: { status } })
+            .patch(`/v1/employees/${id}/status`, null, { params: { status, expectedVersion } })
             .then((response) => response.data);
     },
 

@@ -16,7 +16,7 @@ export function DataTable({ columns, rows, empty, onRowClick }) {
                 <thead>
                     <tr>
                         {columns.map((column) => (
-                            <th key={column.key} className={cellClass(column)} style={cellStyle(column)}>{column.header}</th>
+                            <th key={column.key} scope="col" className={cellClass(column)} style={cellStyle(column)}>{column.header}</th>
                         ))}
                     </tr>
                 </thead>
@@ -25,7 +25,14 @@ export function DataTable({ columns, rows, empty, onRowClick }) {
                         <tr
                             key={row.id || row.jobId || row.name || index}
                             className={onRowClick ? styles.clickable : undefined}
+                            tabIndex={onRowClick ? 0 : undefined}
                             onClick={() => onRowClick?.(row)}
+                            onKeyDown={(event) => {
+                                if (onRowClick && (event.key === 'Enter' || event.key === ' ')) {
+                                    event.preventDefault();
+                                    onRowClick(row);
+                                }
+                            }}
                         >
                             {columns.map((column) => (
                                 <td key={column.key} className={cellClass(column)} style={cellStyle(column)}>

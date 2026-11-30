@@ -74,8 +74,8 @@ export const careerApi = {
     updateRequirement(id, payload) {
         return axiosClient.put(`/v1/career/requirements/${id}`, payload).then((r) => r.data);
     },
-    publishRequirement(id) {
-        return axiosClient.post(`/v1/career/requirements/${id}/publish`).then((r) => r.data);
+    publishRequirement(id, expectedVersion) {
+        return axiosClient.post(`/v1/career/requirements/${id}/publish`, { expectedVersion }).then((r) => r.data);
     },
     currentRequirement(params) {
         return get('/v1/career/requirements/current', params);

@@ -23,5 +23,5 @@ export function AnalyticsNav({ includeCompany = true }) {
         { to: '/app/analytics/me/career-options', label: t('analyticsUi.careerOptions') },
         { to: '/app/analytics/reports', label: t('analyticsUi.reports') },
     );
-    return <SectionNav items={items} />;
+    return <SectionNav items={items} label={t('analyticsUi.overview')} />;
 }

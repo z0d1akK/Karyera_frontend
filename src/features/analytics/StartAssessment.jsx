@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useMutation } from '@tanstack/react-query';
 
 import { analyticsApi } from './api/analyticsApi.js';
+import { useAnalyticsJob } from './useAnalyticsJob.js';
 import { useCatalogs } from '../employees/hooks/useCatalogs.js';
 import { getApiError } from '../../shared/api/errors.js';
 import { useToastStore } from '../../store/toastStore.js';
@@ -18,6 +19,7 @@ export function StartAssessment({ employeeId, positionId = '', gradeId = '' }) {
     const catalogs = useCatalogs();
     const push = useToastStore((state) => state.push);
     const [form, setForm] = useState({ targetPositionId: positionId, targetGradeId: gradeId, mode: 'FULL' });
+    const [jobId, setJobId] = useState(null);
     const start = useMutation({
         mutationFn: () => analyticsApi.startAssessment({
             employeeId,
@@ -26,9 +28,20 @@ export function StartAssessment({ employeeId, positionId = '', gradeId = '' }) {
             mode: form.mode,
             generateRecommendations: true,
         }),
-        onSuccess: (assessmentId) => navigate(`/app/career/assessments/${assessmentId}`),
+        onSuccess: (job) => setJobId(job.jobId),
         onError: (error) => push({ type: 'error', message: getApiError(error).message }),
     });
+    const job = useAnalyticsJob(jobId);
+    useEffect(() => {
+        if (job.data?.status === 'COMPLETED' && job.data.resultId) {
+            navigate(`/app/career/assessments/${job.data.resultId}`);
+        }
+        if (job.data?.status === 'FAILED') {
+            push({ type: 'error', message: job.data.errorMessage || job.data.errorCode || t('analyticsUi.generationFailed') });
+            setJobId(null);
+        }
+    }, [job.data, navigate, push, t]);
+    const waiting = Boolean(jobId) && job.data?.status !== 'COMPLETED' && job.data?.status !== 'FAILED';
     const errorText = start.isError ? getApiError(start.error).message : '';
 
     return (
@@ -51,8 +64,8 @@ export function StartAssessment({ employeeId, positionId = '', gradeId = '' }) {
                     <option value="SKILLS_AND_EXPERIENCE">{t('analyticsUi.modeSkillsExperience')}</option>
                     <option value="FULL">{t('analyticsUi.modeFull')}</option>
                 </Select>
-                <Button disabled={!form.targetPositionId || !form.targetGradeId || start.isPending} onClick={() => start.mutate()}>
-                    {start.isPending ? t('analyticsUi.waiting') : t('analyticsUi.start')}
+                <Button disabled={!form.targetPositionId || !form.targetGradeId || start.isPending || waiting} onClick={() => start.mutate()}>
+                    {start.isPending || waiting ? t('analyticsUi.waiting') : t('analyticsUi.start')}
                 </Button>
             </div>
             {errorText ? <p className={styles.error}>{errorText}</p> : null}

@@ -119,15 +119,27 @@ export function EmployeeProfile({ employeeId, isSelf = false }) {
             const participation = unwrapPage(await projectApi.listParticipation(activeId));
             const rows = [];
             for (const assignment of participation.content || []) {
-                const project = await projectApi.getById(assignment.projectId);
-                const tasks = unwrapPage(await projectApi.listTasks(project.id, {
-                    page: 0,
-                    size: 50,
-                    sortBy: 'taskNumber',
-                    assigneeEmployeeId: activeId,
-                }));
-                const employeeTasks = tasks.content || [];
-                rows.push({ project, assignments: [assignment], tasks: employeeTasks });
+                try {
+                    const project = await projectApi.getById(assignment.projectId);
+                    const tasks = unwrapPage(await projectApi.listTasks(project.id, {
+                        page: 0,
+                        size: 50,
+                        sortBy: 'taskNumber',
+                        assigneeEmployeeId: activeId,
+                    }));
+                    rows.push({ project, assignments: [assignment], tasks: tasks.content || [] });
+                } catch (error) {
+                    const status = getApiError(error).status;
+                    if (status === 403 || status === 404) {
+                        rows.push({
+                            project: { id: assignment.projectId, name: t('time.projectUnknown') },
+                            assignments: [assignment],
+                            tasks: [],
+                        });
+                        continue;
+                    }
+                    throw error;
+                }
             }
             return rows;
         },
@@ -164,7 +176,7 @@ export function EmployeeProfile({ employeeId, isSelf = false }) {
         },
     });
     const changeStatus = useMutation({
-        mutationFn: () => employeeApi.changeStatus(activeId, status),
+        mutationFn: () => employeeApi.changeStatus(activeId, status, query.data?.version),
         onSuccess: onSaved,
         onError,
     });
@@ -247,7 +259,7 @@ export function EmployeeProfile({ employeeId, isSelf = false }) {
             {!isSelf ? <BackLink to="/app/employees">{t('common.back')}</BackLink> : null}
             <div className={styles.header}>
                 {employee.profilePhoto?.url ? (
-                    <img src={employee.profilePhoto.url} alt="" className={styles.photo} />
+                    <img src={employee.profilePhoto.url} alt={fullName(employee)} className={styles.photo} />
                 ) : (
                     <div className={styles.photoFallback} />
                 )}
@@ -380,6 +392,7 @@ export function EmployeeProfile({ employeeId, isSelf = false }) {
                                 specializationId: employee.specialization?.id,
                                 employmentStatus: employee.employmentStatus,
                                 maxSubordinates: employee.maxSubordinates,
+                                expectedVersion: employee.version,
                             }}
                             errors={formErrors}
                             onSubmit={(values) => update.mutate(values)}

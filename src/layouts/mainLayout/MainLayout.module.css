@@ -159,8 +159,9 @@
 
 .menu {
     position: absolute;
-    left: calc(100% + 10px);
-    bottom: 0;
+    left: 0;
+    right: 0;
+    bottom: calc(100% + 8px);
     min-width: 200px;
     padding: 8px;
     border-radius: var(--radius-md);

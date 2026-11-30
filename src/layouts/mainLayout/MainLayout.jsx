@@ -71,7 +71,13 @@ export function MainLayout() {
                         {(i18n.resolvedLanguage || i18n.language).startsWith('ru') ? 'EN' : 'RU'}
                     </button>
                     <div className={styles.account}>
-                        <button type="button" className={styles.accountBtn} onClick={() => setMenuOpen((v) => !v)}>
+                        <button
+                            type="button"
+                            className={styles.accountBtn}
+                            aria-expanded={menuOpen}
+                            aria-haspopup="menu"
+                            onClick={() => setMenuOpen((value) => !value)}
+                        >
                             {photoUrl ? (
                                 <img src={photoUrl} alt="" className={styles.avatar} />
                             ) : (

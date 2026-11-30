@@ -52,7 +52,6 @@
     "myStats": "My statistics",
     "reports": "Reports",
     "admin": "Administration",
-    "settings": "Settings",
     "collapse": "Collapse",
     "account": "Account"
   },
@@ -91,8 +90,7 @@
     "time": "Time tracking will appear after Time Tracking Service is connected.",
     "analytics": "Dashboards and skill gap views will appear after Analytics Service is connected.",
     "assessmentTitle": "Fit assessment",
-    "assessment": "Numeric assessments are produced by Analytics Service. This screen is not available yet.",
-    "settings": "There are no backend-managed settings. Dummy toggles are not shown."
+    "assessment": "Numeric assessments are produced by Analytics Service. This screen is not available yet."
   },
   "time": {
     "journal": "Journal",
@@ -144,6 +142,7 @@
     "hoursValue": "{{value}} h",
     "schedules": "Schedules",
     "schedulesHint": "Work schedule templates and employee assignment.",
+    "schedulesReadOnly": "Managers can only view this screen. HR or an administrator assigns schedules.",
     "timezone": "Timezone",
     "assignSchedule": "Assign schedule",
     "validFrom": "Valid from",
@@ -185,7 +184,7 @@
     "commentRequired": "Add a comment — otherwise it is unclear what to fix.",
     "warningsTitle": "Warnings on submit",
     "projectMissing": "Project not specified",
-    "projectUnknown": "Project name is unavailable",
+    "projectUnknown": "Project is unavailable",
     "taskMissing": "Task not specified",
     "taskUnknown": "Task title is unavailable",
     "employeeUnknown": "Employee name is unavailable",
@@ -273,6 +272,7 @@
     "draftIdp": "Draft IDP",
     "reports": "Analytics reports",
     "reportsHint": "Build a report for an employee, assessment or reserve and download a PDF.",
+    "assessmentRequired": "Choose an assessment for this report.",
     "reportType": "Report type",
     "preview": "Preview",
     "assessment": "Assessment",
@@ -293,7 +293,6 @@
     "emptyDashboardHint": "Run an assessment and wait for an approved timesheet to fill the dashboard.",
     "emptyChart": "Not enough data for a chart",
     "emptyPeriod": "No points in the selected interval",
-    "editRecommendation": "Recommendation text",
     "tableAndFilters": "Table and filters",
     "hideTable": "Hide table",
     "topReady": "Ready (75%+)",
@@ -666,7 +665,6 @@
     "tabTasks": "Tasks",
     "tabTime": "Time tracking",
     "datesAndRoles": "Dates and roles",
-    "endDate": "End date",
     "assign": "Assign employee",
     "assignSuccess": "Employee assigned",
     "employee": "Employee",
@@ -906,9 +904,6 @@
     "count": "Count",
     "effectiveTo": "Effective to",
     "approved": "Approved",
-    "byStatus": "By status",
-    "byPosition": "By position",
-    "byGrade": "By grade",
     "previewCount": "Preliminary selection size: {{count}}",
     "emptyPreview": "No employees match the selected filters.",
     "confirmScreening": "Start screening"

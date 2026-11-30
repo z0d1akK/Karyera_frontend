@@ -63,7 +63,7 @@ export function MyStatsPage() {
         <AnalyticsPage title={t('analyticsUi.me')} description={t('analyticsUi.meHint')}>
             {week.isError || assessments.isError ? <PageState title={t('errors.loadFailed')} /> : null}
             <StatRow columns={3}>
-                <StatTile label={t('analyticsUi.weekHours')} value={hoursLabel(logged)} />
+                <StatTile label={t('analyticsUi.weekHours')} value={week.isPending ? '…' : hoursLabel(logged)} />
                 <StatTile label={t('analyticsUi.score')} value={formatScorePercent(latest?.totalScore)} tone="accent" />
                 <StatTile label={t('time.norm')} value={hoursLabel(week.data?.plannedMinutes)} />
             </StatRow>

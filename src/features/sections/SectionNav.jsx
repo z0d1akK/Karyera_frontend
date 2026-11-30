@@ -2,9 +2,9 @@ import { NavLink } from 'react-router-dom';
 
 import styles from './SectionNav.module.css';
 
-export function SectionNav({ items }) {
+export function SectionNav({ items, label }) {
     return (
-        <nav className={styles.nav}>
+        <nav className={styles.nav} aria-label={label}>
             {items.map((item) => (
                 <NavLink
                     key={item.to}

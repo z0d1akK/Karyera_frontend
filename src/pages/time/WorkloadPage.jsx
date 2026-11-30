@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useAuthStore } from '../../store/authStore.js';
 import { useTranslation } from 'react-i18next';
 import { useQuery } from '@tanstack/react-query';
 
@@ -86,8 +87,10 @@ function sumField(rows, field) {
 
 export function WorkloadPage() {
     const { t } = useTranslation();
+    const selfId = useAuthStore((state) => state.employee?.id);
     const [tab, setTab] = useState('employee');
-    const [employeeId, setEmployeeId] = useState('');
+    const [pickedEmployeeId, setPickedEmployeeId] = useState(undefined);
+    const employeeId = pickedEmployeeId === undefined ? (selfId || '') : pickedEmployeeId;
     const [projectId, setProjectId] = useState('');
     const [from, setFrom] = useState('');
     const [to, setTo] = useState('');
@@ -215,7 +218,7 @@ export function WorkloadPage() {
                     </div>
                     {tab === 'employee' ? (
                         <div className={timeStyles.picker}>
-                            <EmployeePicker searchable label={t('time.employee')} value={employeeId} onChange={(e) => setEmployeeId(e.target.value)} />
+                            <EmployeePicker searchable label={t('time.employee')} value={employeeId} onChange={(e) => setPickedEmployeeId(e.target.value)} />
                         </div>
                     ) : null}
                     {tab === 'project' ? (

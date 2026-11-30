@@ -1,13 +1,15 @@
+import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { analyticsApi } from '../../features/analytics/api/analyticsApi.js';
+import { useAnalyticsJob } from '../../features/analytics/useAnalyticsJob.js';
 import { ChartCard } from '../../features/analytics/charts/ChartCard.jsx';
 import { FitGauge } from '../../features/analytics/charts/FitGauge.jsx';
 import { SkillRadarChart } from '../../features/analytics/charts/SkillRadarChart.jsx';
 import { mapRadar } from '../../features/analytics/charts/chartMappers.js';
-import { RecommendationText, recommendationList } from '../../features/analytics/RecommendationText.jsx';
+import { RecommendationText, recommendationList, selectCurrentRecommendation } from '../../features/analytics/RecommendationText.jsx';
 import { careerApi } from '../../features/career/api/careerApi.js';
 import { useCatalogs } from '../../features/employees/hooks/useCatalogs.js';
 import { catalogName, formatScorePercent } from '../../shared/lib/format.js';
@@ -35,17 +37,27 @@ export function AssessmentPage() {
     const selfId = useAuthStore((state) => state.employee?.id);
     const push = useToastStore((state) => state.push);
     const queryClient = useQueryClient();
+    const [jobId, setJobId] = useState(null);
     const assessment = useQuery({ queryKey: ['analytics', 'assessment', id], queryFn: () => analyticsApi.assessment(id) });
     const gaps = useQuery({ queryKey: ['analytics', 'gaps', id], queryFn: () => analyticsApi.skillGaps(id) });
     const recs = useQuery({ queryKey: ['analytics', 'recommendations', id], queryFn: () => analyticsApi.recommendations(id) });
     const generate = useMutation({
         mutationFn: () => analyticsApi.regenerateRecommendations(id),
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['analytics', 'recommendations', id] });
-            queryClient.invalidateQueries({ queryKey: ['analytics', 'assessment', id] });
-        },
+        onSuccess: (job) => setJobId(job?.jobId || null),
         onError: (error) => push({ type: 'error', message: getApiError(error).message }),
     });
+    const job = useAnalyticsJob(jobId);
+    useEffect(() => {
+        if (job.data?.status === 'COMPLETED') {
+            queryClient.invalidateQueries({ queryKey: ['analytics', 'recommendations', id] });
+            queryClient.invalidateQueries({ queryKey: ['analytics', 'assessment', id] });
+            setJobId(null);
+        }
+        if (job.data?.status === 'FAILED') {
+            push({ type: 'error', message: job.data.errorMessage || job.data.errorCode || t('analyticsUi.generationFailed') });
+            setJobId(null);
+        }
+    }, [id, job.data, push, queryClient, t]);
     const draft = useMutation({
         mutationFn: () => careerApi.fromAssessment(id),
         onSuccess: (plan) => navigate(`/app/development/plans/${plan.id}`),
@@ -62,7 +74,8 @@ export function AssessmentPage() {
     const data = assessment.data;
     const quality = data.dataQualityStatus;
     const recList = recommendationList(recs.data).length ? recommendationList(recs.data) : recommendationList(data.recommendations);
-    const rec = recList[0];
+    const rec = selectCurrentRecommendation(recList);
+    const waiting = Boolean(jobId) && job.data?.status !== 'COMPLETED' && job.data?.status !== 'FAILED';
     const project = (data.components || []).find((item) => item.componentCode === 'PROJECT');
     return (
         <section className={page.sections}>
@@ -119,8 +132,8 @@ export function AssessmentPage() {
                 {!rec ? (
                     <div className={page.stack}>
                         <p>{t('analyticsUi.emptyRecommendation')}</p>
-                        <Button onClick={() => generate.mutate()} disabled={generate.isPending}>
-                            {generate.isPending ? t('analyticsUi.waiting') : t('analyticsUi.generateRecommendations')}
+                        <Button onClick={() => generate.mutate()} disabled={generate.isPending || waiting}>
+                            {generate.isPending || waiting ? t('analyticsUi.waiting') : t('analyticsUi.generateRecommendations')}
                         </Button>
                     </div>
                 ) : (
@@ -128,9 +141,9 @@ export function AssessmentPage() {
                         <Badge tone={statusTone('recommendationStatus', rec.status)}>{enumLabel(t, 'recommendationStatus', rec.status)}</Badge>
                         {rec.status === 'FAILED' ? <p>{t('analyticsUi.generationFailed')}</p> : null}
                         {rec.content ? <RecommendationText content={rec.content} /> : <p>{t('analyticsUi.emptyRecommendation')}</p>}
-                        {rec.status === 'FAILED' || !rec.content ? (
-                            <Button onClick={() => generate.mutate()} disabled={generate.isPending}>
-                                {generate.isPending ? t('analyticsUi.waiting') : t('analyticsUi.generateRecommendations')}
+                        {canManageDevelopmentPlans(role) || rec.status === 'FAILED' || !rec.content ? (
+                            <Button onClick={() => generate.mutate()} disabled={generate.isPending || waiting}>
+                                {generate.isPending || waiting ? t('analyticsUi.waiting') : t('analyticsUi.generateRecommendations')}
                             </Button>
                         ) : null}
                     </>

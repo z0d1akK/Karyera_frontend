@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -192,9 +192,9 @@ export function ProjectsPage() {
                                         <span>{t('projects.owner')}</span>
                                         <strong>{project.projectManager?.fullName || project.deliveryManager?.fullName || '—'}</strong>
                                     </div>
-                                    <button type="button" className={styles.more} onClick={() => navigate(`/app/projects/${project.id}`)}>
+                                    <Link className={styles.more} to={`/app/projects/${project.id}`}>
                                         {t('common.more')}
-                                    </button>
+                                    </Link>
                                 </article>
                             );
                         })}

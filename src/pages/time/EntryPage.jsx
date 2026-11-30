@@ -77,6 +77,7 @@ export function EntryPage() {
         workDate: form.workDate,
         durationMinutes: Math.round(Number(form.hours) * 60),
         description: form.description || null,
+        expectedVersion: entry.data?.version,
     });
     const onError = (error) => push({ type: 'error', message: getApiError(error).message });
     const save = useMutation({

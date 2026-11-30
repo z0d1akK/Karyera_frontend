@@ -17,5 +17,5 @@ export function TimeNav() {
         items.push({ to: '/app/time/approvals', label: t('time.approvals') });
         items.push({ to: '/app/time/schedules', label: t('time.schedules') });
     }
-    return <SectionNav items={items} />;
+    return <SectionNav items={items} label={t('navigation.timesheet')} />;
 }

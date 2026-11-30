@@ -11,7 +11,7 @@ import { queryKeys } from '../../shared/api/queryKeys.js';
 import { getApiError } from '../../shared/api/errors.js';
 import { enumLabel } from '../../shared/lib/enums.js';
 import { unwrapPage } from '../../shared/lib/queryParams.js';
-import { isAssignedToProject, isProjectEditor } from '../../shared/lib/roles.js';
+import { isProjectEditor } from '../../shared/lib/roles.js';
 import { useAuthStore } from '../../store/authStore.js';
 import { useToastStore } from '../../store/toastStore.js';
 import { PageHeader } from '../../shared/ui/PageHeader/PageHeader.jsx';
@@ -133,9 +133,7 @@ export function ProjectBoardPage() {
     });
 
     const columns = board.data?.columns || [];
-    const canEdit = isProjectEditor(role, project.data, employeeId, {
-        assigned: isAssignedToProject(assignments.data?.content, employeeId),
-    });
+    const canEdit = isProjectEditor(role, project.data, employeeId);
 
     const onDragEnd = async (event) => {
         const taskId = event.active?.id;

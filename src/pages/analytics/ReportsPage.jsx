@@ -63,6 +63,11 @@ export function ReportsPage() {
     }), [type, selectedEmployeeId, assessmentId, reserveId, reserve.data, periodFrom, periodTo]);
 
     async function loadPreview() {
+        if (ASSESSMENT_TYPES.has(type) && !params.assessmentId) {
+            setPreview(null);
+            setError(t('analyticsUi.assessmentRequired'));
+            return;
+        }
         try {
             setError('');
             setPreview(await analyticsApi.reportPreview(type, params));
@@ -125,7 +130,14 @@ export function ReportsPage() {
                     ) : null}
                     <div className={page.row}>
                         <Button onClick={loadPreview}>{t('analyticsUi.preview')}</Button>
-                        <Button variant="ghost" onClick={() => analyticsApi.downloadReport(type, params)}>{t('analyticsUi.downloadPdf')}</Button>
+                        <Button variant="ghost" onClick={() => {
+                            if (ASSESSMENT_TYPES.has(type) && !params.assessmentId) {
+                                setPreview(null);
+                                setError(t('analyticsUi.assessmentRequired'));
+                                return;
+                            }
+                            analyticsApi.downloadReport(type, params);
+                        }}>{t('analyticsUi.downloadPdf')}</Button>
                     </div>
                 </div>
             </Card>

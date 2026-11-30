@@ -13,6 +13,15 @@ export function recommendationList(data) {
     return [];
 }
 
+export function selectCurrentRecommendation(data) {
+    const items = recommendationList(data);
+    const done = items.find((item) => item.status === 'COMPLETED' || item.status === 'FALLBACK');
+    if (done) {
+        return done;
+    }
+    return items.find((item) => item.status === 'RUNNING') || items[0] || null;
+}
+
 function dedupeRecommendations(items) {
     const seen = new Set();
     return (items || []).filter((item) => {

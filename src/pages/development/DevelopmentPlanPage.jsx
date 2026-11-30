@@ -78,7 +78,7 @@ export function DevelopmentPlanPage() {
     const complete = useMutation({ mutationFn: () => careerApi.completePlan(id, version()), onSuccess: invalidate, onError });
     const cancel = useMutation({ mutationFn: () => careerApi.cancelPlan(id, version()), onSuccess: invalidate, onError });
     const saveDraft = useMutation({
-        mutationFn: () => careerApi.updatePlan(id, draft),
+        mutationFn: () => careerApi.updatePlan(id, { ...draft, expectedVersion: query.data?.version }),
         onSuccess: () => {
             setDraft(null);
             invalidate();

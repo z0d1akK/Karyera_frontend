@@ -250,7 +250,7 @@ export function TrackDetailsPage() {
                         <Input label={t('career.description')} value={trackDescription} onChange={(e) => setTrackDescription(e.target.value)} />
                     </div>
                     <div className={page.row}>
-                        <Button onClick={() => saveTrack.mutate({ name: trackName || track.name, description: trackDescription })}>{t('career.saveChanges')}</Button>
+                        <Button onClick={() => saveTrack.mutate({ name: trackName || track.name, description: trackDescription, expectedVersion: query.data?.version })}>{t('career.saveChanges')}</Button>
                         <Button variant="ghost" onClick={() => setTrackOpen(false)}>{t('common.cancel')}</Button>
                     </div>
                 </div>
